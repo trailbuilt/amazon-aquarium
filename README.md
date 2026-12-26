@@ -10,6 +10,8 @@ A second prompt reported a problem, which led to a fix for Windows graphics, fas
 
 > the video quality seems to be downgraded. when I change the quality, it looks good for a split second, then drops to grainy
 
+So yes, we're all doomed. On the bright side, the robots seem mostly interested in keeping fish.
+
 ## The simulator
 
 A realistic aquarium simulator that runs in the browser, built with [three.js](https://threejs.org). It shows a 2.4 metre, roughly 2,000 litre tank modelled on the flooded forests of the Rio Negro and central Amazon: driftwood roots, leaf litter, white sand, sword plants, floating plants and about 200 fish of ten species.
