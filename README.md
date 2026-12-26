@@ -1,5 +1,9 @@
 # Amazon biotope aquarium
 
+This is a demo project for testing out Claude Opus 5.6. All of it was generated from a single prompt:
+
+> Using three js, build a realistic aquarium simulator. It should be a large aquarium full of an Amazon River biotope
+
 A realistic aquarium simulator that runs in the browser, built with [three.js](https://threejs.org). It shows a 2.4 metre, roughly 2,000 litre tank modelled on the flooded forests of the Rio Negro and central Amazon: driftwood roots, leaf litter, white sand, sword plants, floating plants and about 200 fish of ten species.
 
 ![The full tank](docs/images/tank.jpg)
