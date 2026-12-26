@@ -1,0 +1,15 @@
+{
+  "name": "amazon-aquarium",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A realistic Amazon flooded-forest aquarium in the browser, built with three.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node tools/behaviour-check.mjs --seconds 60"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "three": "^0.186.1"
+  }
+}

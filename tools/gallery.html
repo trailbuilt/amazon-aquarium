@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Fish gallery</title><link rel="icon" href="data:,">
+<style>html,body{margin:0;height:100%;background:#222;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/addons/"}}</script></head>
+<body><canvas id="view"></canvas>
+<!-- ?id=cardinal  view=side|front|top|three-quarter|macro|tail|belly|back|all|crowd  anim=1  hour=13  tannin=.15  pale=0  bend=0  amp  mouth  flare  sex=f  n=1  zoom=1
+     tools/shot.mjs: leave --cams at its default to get the chosen view; explicit cameras use a fish at (0,4.7,0). -->
+<script type="module">
+import * as THREE from 'three';
+import { QUALITY, SEED, TANK } from '../js/config.js';
+import { U, applyUnderwater } from '../js/core/optics.js';
+import { makeRng, clamp } from '../js/core/util.js';
+import { createDaylight } from '../js/core/daylight.js';
+import { createPipeline } from '../js/core/pipeline.js';
+import { createCaustics } from '../js/env/caustics.js';
+import { SPECIES, byId } from '../js/fish/species.js';
+import { createFishRenderer, prewarm } from '../js/fish/render.js';
+
+const P = new URLSearchParams(location.search), num = (k, d) => P.has(k) ? +P.get(k) : d, view = P.get('view') || 'side', q = QUALITY[P.get('q')] ? P.get('q') : 'high', errors = [];
+const canvas = document.getElementById('view'), renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
+const scene = new THREE.Scene(), eye = new THREE.PerspectiveCamera(20, 1, .02, 160), decoy = new THREE.PerspectiveCamera(32, 1, .1, 160);
+const ctx = { renderer, scene, camera: eye, canvas, params: P, U, TANK, modules: {}, errors, qualityName: q, quality: { ...QUALITY[q] }, rng: n => makeRng([...n].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), SEED)), time: 0, waveUniforms: { uWave: { value: null }, uWaveAmp: { value: .05 } } };
+const sun = ctx.sun = new THREE.DirectionalLight(0xffffff, 4); sun.castShadow = true;
+{ const c = new THREE.Vector3(0, 4.7, 0); sun.position.copy(c).addScaledVector(U.uSunDir.value, -20); sun.target.position.copy(c); sun.shadow.mapSize.set(2048, 2048); const s = sun.shadow.camera, k = P.get('id') === 'all' ? 6 : 2.2; s.left = s.bottom = -k; s.right = s.top = k; s.near = 8; s.far = 32; sun.shadow.bias = -.0004; sun.shadow.normalBias = .01; scene.add(sun, sun.target); }
+ctx.daylight = createDaylight(ctx); ctx.daylight.hour = num('hour', 13); ctx.daylight.tannin = num('tannin', .15);
+function environment() { // same as main.js
+  const s = new THREE.Scene(), g = new THREE.SphereGeometry(10, 48, 32), n = g.attributes.position, col = new Float32Array(n.count * 3);
+  for (let i = 0; i < n.count; i++) { const x = n.getX(i) / 10, y = n.getY(i) / 10, z = n.getZ(i) / 10, up = Math.pow(clamp(y * 1.15), 3), front = clamp(z) * clamp(1 - Math.abs(y)), strip = Math.exp(-((z + .05) ** 2) * 9) * Math.pow(clamp(y), 5);
+    col.set([.055 + up * 1.0 + strip * 2.8 + clamp(-y) * .20 + front * .07, .052 + up * .98 + strip * 2.7 + clamp(-y) * .165 + front * .065, .042 + up * .86 + strip * 2.3 + clamp(-y) * .11 + front * .055], i * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); s.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }))); const p = new THREE.PMREMGenerator(renderer), t = p.fromScene(s, .03).texture; p.dispose(); return t; }
+scene.environment = environment(); scene.background = new THREE.Color(.05, .05, .045);
+const pipeline = createPipeline(ctx), caustics = ctx.caustics = createCaustics(ctx);
+const bg = +('0x' + (P.get('bg') || '5c6156'));
+const backdrop = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), applyUnderwater(new THREE.MeshStandardMaterial({ color: bg, roughness: 1, side: THREE.BackSide }), { key: 'gallerybg' })); backdrop.receiveShadow = true; backdrop.position.set(0, 5.6, 0); scene.add(backdrop);
+
+const C = new THREE.Vector3(0, 4.7, 0), E = (yaw, pitch = 0, roll = 0) => new THREE.Quaternion().setFromEuler(new THREE.Euler(roll, yaw, pitch, 'YZX')), rng = makeRng(77);
+const ids = P.get('id') === 'all' ? SPECIES.map(s => s.id) : [P.get('id') || 'cardinal'], groups = [];
+const fishOf = (sp, o) => ({ sp, id: 0, pos: C.clone(), quat: E(0), size: P.get('sex') === 'f' ? sp.female || 1 : 1, phase: num('phase', .6), amp: num('amp', .55), bend: num('bend', 0), pect: num('pect', .5), pectPhase: num('pectPhase', 1), flare: num('flare', .5), mouth: num('mouth', 0), pale: num('pale', 0), seed: num('seed', .37), sex: P.get('sex') || 'm', ...o });
+let dist = 0, look = C.clone(), from = new THREE.Vector3(0, .04, 1);
+async function boot() {
+  const t0 = performance.now(); let lay = 0; prewarm(renderer, ids.map(id => byId[id]).filter(Boolean));
+  for (const id of ids) { const sp = byId[id] || { id, length: num('len', .4) }, L = sp.length, list = [];
+    if (ids.length > 1) { const c = lay % 4, r = Math.floor(lay / 4); list.push(fishOf(sp, { pos: new THREE.Vector3((c - 1.5) * 2.5, 6.6 - r * 1.9, 0) })); lay++; dist = 22; look.y = 4.7; }
+    else if (view === 'all') { const a = L * 1.55, y = L * .95 + .02; [[0, 0, 0], [Math.PI, 0, 0], [-.75, 0, 0], [-Math.PI / 2, 0, 0], [0, 0, 1.45], [2.4, 0, 0], [0, 0, -1.2], [.35, .15, .2], [-2.2, 0, 0]].forEach(([yaw, pitch, roll], i) => list.push(fishOf(sp, { pos: C.clone().add(new THREE.Vector3((i % 3 - 1) * a, (1 - Math.floor(i / 3)) * y, 0)), quat: E(yaw, pitch, roll), seed: i / 9, phase: i * 1.3, bend: i === 7 ? .8 : 0 }))); dist = L * 11; }
+    else if (view === 'crowd') { const n = num('n', 8), tall = { angelfish: 2.5, discus: 1.45, hatchetfish: .95 }[id] || .85, cols = Math.ceil(Math.sqrt(n * tall / .95)), rows = Math.ceil(n / cols), a = L * 1.65; for (let i = 0; i < n; i++) { const c = i % cols, r = Math.floor(i / cols); list.push(fishOf(sp, { pos: C.clone().add(new THREE.Vector3((c - (cols - 1) / 2) * a, ((rows - 1) / 2 - r) * L * tall, 0)), quat: E(P.get('flip') === '1' ? Math.PI : 0), seed: (i + .5) / n * .96 + .01, phase: i * 1.9 })); } dist = Math.max(cols * a / 1.778, rows * L * tall) / .353 * 1.02; } // individuals side by side
+    else { const n = num('n', 1); for (let i = 0; i < n; i++) list.push(fishOf(sp, i ? { pos: C.clone().add(new THREE.Vector3((rng() - .5) * L * 7, (rng() - .5) * L * 4, -rng() * L * 5)), quat: E(rng() < .5 ? rng() * .6 : Math.PI + rng() * .6), seed: rng(), phase: rng() * 6, size: .85 + rng() * .3 } : {}));
+      const V = { side: [[0, .05, 1], 4.0], front: [[1, .05, .12], 3.4], top: [[.001, 1, .05], 4.7], 'three-quarter': [[.62, .22, .75], 4.2], macro: [[.18, .06, 1], 1.75], belly: [[.2, -.8, .6], 4.2], tail: [[-.35, .08, 1], 2.2], back: [[-.6, .35, .7], 4.2] }[view] || [[0, .05, 1], 4.7]; from.set(...V[0]).normalize(); dist = V[1] * L * 1.06; if (view === 'macro') look.x += L * .26; if (view === 'tail') look.x -= L * .5; else if (view !== 'macro') look.x -= L * .1; }
+    const R = await createFishRenderer(ctx, sp, list.length); scene.add(R.object3d); groups.push({ R, list, sp }); }
+  if (P.has('dy')) look.y += num('dy', 0); if (P.has('dx')) look.x += num('dx', 0); backdrop.scale.setScalar(Math.max(4.6, dist * 1.5)); eye.position.copy(look).addScaledVector(from, dist / num('zoom', 1)); eye.lookAt(look); decoy.position.set(0, 5.2, 33); ctx.loadMs = { fish: Math.round(performance.now() - t0) };
+  resize(); frame(1 / 60); window.__aq.ready = true; requestAnimationFrame(loop);
+}
+function resize() { const d = Math.min(devicePixelRatio || 1, 2) * num('ss', 1); renderer.setPixelRatio(d); renderer.setSize(innerWidth, innerHeight, false); eye.aspect = innerWidth / innerHeight; eye.updateProjectionMatrix(); pipeline.setSize(innerWidth * d, innerHeight * d); }
+addEventListener('resize', resize);
+function simulate(dt) { ctx.time += dt; U.uTime.value = ctx.time; ctx.daylight.update(dt); if (P.get('anim') === '1') for (const { list, sp } of groups) for (const f of list) { f.phase += dt * 6.283 * (sp.beat || 3) * .6; f.pectPhase += dt * 9; } }
+function frame() { // a camera set explicitly by the screenshot tool wins over the preset view
+  const p = decoy.position; if (Math.abs(p.z - 33) > .01 || Math.abs(p.y - 5.2) > .01) { eye.position.copy(p); eye.quaternion.copy(decoy.quaternion); eye.fov = decoy.fov; eye.updateProjectionMatrix(); }
+  for (const g of groups) g.R.update(g.list, ctx.time); renderer.info.reset(); caustics.render(renderer); pipeline.render(1 / 60); }
+let last = 0; function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - last) / 1000); last = t; simulate(dt); frame(); }
+window.__aq = { ready: false, errors, ctx: new Proxy(ctx, { get: (o, k) => k === 'camera' ? decoy : o[k] }), step: s => { for (let i = 0; i < s * 30; i++) simulate(1 / 30); }, render: frame, groups, eye };
+ctx.daylight.update(0); boot().catch(e => { errors.push(e.stack || String(e)); console.error(e); window.__aq.ready = true; });
+</script></body></html>

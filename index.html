@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Amazon biotope aquarium</title>
+<meta name="claude:search" content="A realistic 3D aquarium simulator: a large 2.4 metre Amazon flooded-forest tank with driftwood roots, leaf litter, sword plants, floating plants and about 200 fish of ten species, including cardinal tetras, discus and angelfish. Watch it, orbit and dive in, feed the fish, follow one, and change the time of day, water tint and flow. Virtual fish tank, screensaver, three.js fish simulation.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500&family=Alegreya:ital,wght@0,500;1,400&display=swap">
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<!-- preload -->
+<link rel="modulepreload" href="vendor/three/three.module.js">
+<link rel="modulepreload" href="vendor/three/three.core.js">
+<link rel="modulepreload" href="vendor/three/addons/controls/OrbitControls.js">
+<link rel="modulepreload" href="js/config.js">
+<link rel="modulepreload" href="js/core/optics.js">
+<link rel="modulepreload" href="js/core/paint.js">
+<link rel="modulepreload" href="js/core/util.js">
+<link rel="modulepreload" href="js/core/daylight.js">
+<link rel="modulepreload" href="js/core/pipeline.js">
+<link rel="modulepreload" href="vendor/three/addons/postprocessing/Pass.js">
+<link rel="modulepreload" href="vendor/three/addons/postprocessing/UnrealBloomPass.js">
+<link rel="modulepreload" href="vendor/three/addons/shaders/CopyShader.js">
+<link rel="modulepreload" href="vendor/three/addons/shaders/LuminosityHighPassShader.js">
+<link rel="modulepreload" href="js/env/caustics.js">
+<link rel="modulepreload" href="js/env/water/glsl.js">
+<link rel="modulepreload" href="js/core/lod.js">
+<link rel="modulepreload" href="js/core/warmup.js">
+<link rel="modulepreload" href="js/core/governor.js">
+<link rel="modulepreload" href="js/fish/render.js">
+<link rel="modulepreload" href="js/fish/kit.js">
+<link rel="modulepreload" href="js/fish/shape.js">
+<link rel="modulepreload" href="js/fish/draw.js">
+<link rel="modulepreload" href="js/fish/skins.js">
+<link rel="modulepreload" href="js/fish/skins/index.js">
+<link rel="modulepreload" href="js/fish/paint.js">
+<link rel="modulepreload" href="js/fish/species.js">
+<link rel="modulepreload" href="js/env/room.js">
+<link rel="modulepreload" href="vendor/three/addons/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="js/env/water.js">
+<link rel="modulepreload" href="js/env/water/mirror.js">
+<link rel="modulepreload" href="js/env/water/sim.js">
+<link rel="modulepreload" href="js/env/water/glass.js">
+<link rel="modulepreload" href="js/env/water/particles.js">
+<link rel="modulepreload" href="js/scape/substrate.js">
+<link rel="modulepreload" href="js/scape/hardscape.js">
+<link rel="modulepreload" href="js/scape/wood-file.js">
+<link rel="modulepreload" href="js/scape/wood-data.js">
+<link rel="modulepreload" href="js/scape/litter.js">
+<link rel="modulepreload" href="js/scape/plants.js">
+<link rel="modulepreload" href="js/scape/plants/geo.js">
+<link rel="modulepreload" href="js/scape/plants/textures.js">
+<link rel="modulepreload" href="js/scape/plants/materials.js">
+<link rel="modulepreload" href="js/scape/plants/rosettes.js">
+<link rel="modulepreload" href="js/scape/plants/stems.js">
+<link rel="modulepreload" href="js/scape/plants/floaters.js">
+<link rel="modulepreload" href="js/scape/plants/layout.js">
+<link rel="modulepreload" href="js/fish/fish.js">
+<link rel="modulepreload" href="js/life/nav.js">
+<link rel="modulepreload" href="js/fish/behaviour.js">
+<link rel="modulepreload" href="js/life/life.js">
+<link rel="modulepreload" href="js/life/food.js">
+<link rel="modulepreload" href="js/ui/ui.js">
+<link rel="modulepreload" href="js/ui/camera.js">
+<link rel="modulepreload" href="js/ui/cover.js">
+<link rel="modulepreload" href="js/ui/sound.js">
+<link rel="modulepreload" href="js/ui/residents.js">
+<link rel="modulepreload" href="js/fish/models/ancistrus.js">
+<link rel="modulepreload" href="js/fish/models/angelfish.js">
+<link rel="modulepreload" href="js/fish/models/apistogramma.js">
+<link rel="modulepreload" href="js/fish/models/cardinal.js">
+<link rel="modulepreload" href="js/fish/models/corydoras.js">
+<link rel="modulepreload" href="js/fish/models/discus.js">
+<link rel="modulepreload" href="js/fish/models/festivum.js">
+<link rel="modulepreload" href="js/fish/models/hatchetfish.js">
+<link rel="modulepreload" href="js/fish/models/pencilfish.js">
+<link rel="modulepreload" href="js/fish/models/rummynose.js">
+<!-- /preload -->
+</head>
+<body>
+<canvas id="view" aria-label="Amazon biotope aquarium, interactive 3D view"></canvas>
+<div id="ui"></div>
+<div id="boot">
+  <p id="boot-title">Flooded forest</p>
+  <p id="boot-step" role="status">Filling the tank</p>
+  <div id="boot-bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+  <button id="boot-again" type="button" hidden>Reload</button>
+</div>
+<noscript><style>#boot{display:none}</style><p style="padding:24px">This aquarium needs JavaScript.</p></noscript>
+<script>
+// The loading screen. It stands on its own, so that it can explain itself when the aquarium's own files do not arrive.
+window.aqBoot = (() => {
+  const $ = id => document.getElementById(id), box = $('boot'), fill = $('boot-bar').firstChild;
+  let slow = setTimeout(() => { if (!window.__aq) $('boot-step').textContent = 'Still loading. This can take a while on a slow connection.'; }, 15000);
+  const fail = text => { clearTimeout(slow); box.classList.remove('done'); box.classList.add('failed'); $('ui').inert = true; $('boot-step').textContent = text; $('boot-again').hidden = false; };
+  $('boot-again').onclick = () => location.reload();
+  addEventListener('error', e => { if (/\/(js|vendor)\//.test(e.filename || '') && !window.__aq && !box.classList.contains('failed')) fail('The tank could not be loaded here. Reload the page to try again.'); });
+  return { fail, bar(x) { const v = Math.max(0, Math.min(1, x)); fill.style.transform = `scaleX(${v})`; $('boot-bar').setAttribute('aria-valuenow', Math.round(v * 100)); } };
+})();
+</script>
+<script type="module" src="js/main.js" onerror="aqBoot.fail('The tank could not be loaded here. Reload the page to try again.')"></script>
+</body>
+</html>
