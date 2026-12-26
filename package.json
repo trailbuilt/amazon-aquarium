@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "A realistic Amazon flooded-forest aquarium in the browser, built with three.js",
+  "license": "MIT",
   "type": "commonjs",
   "scripts": {
     "start": "node tools/serve.mjs",

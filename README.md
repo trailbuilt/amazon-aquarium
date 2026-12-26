@@ -96,6 +96,8 @@ Run `npm install` first. The aquarium itself doesn't need it, but the checks and
 
 The screenshot and asset tools were written for Linux on Windows (WSL 2) with an AMD graphics card, so expect to adjust the browser paths and launch settings elsewhere.
 
-## Credits
+## Credits and license
 
-Built with [Claude Code](https://claude.com/claude-code). three.js is included under the [MIT License](vendor/three/LICENSE).
+Built with [Claude Code](https://claude.com/claude-code).
+
+Released under the [MIT License](LICENSE). The included copy of three.js has its own [MIT License](vendor/three/LICENSE).
